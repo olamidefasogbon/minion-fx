@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minions</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#161616; --muted:#6b6b6b; --line:#e2e2e2; --card:#fafafa; --ok:#0a7d33; --warn:#a15c00; --bad:#b3261e; --accent:#2f5bea; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141414; --fg:#f0f0f0; --muted:#9a9a9a; --line:#2c2c2c; --card:#1c1c1c; --ok:#4cc97a; --warn:#f0b04c; --bad:#ff7a70; --accent:#8aa4ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); max-width:760px; margin-inline:auto; }
+  h1 { font-size:20px; margin:0 0 12px; } h2 { font-size:16px; margin:24px 0 8px; }
+  input, button { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+  input { width:100%; margin-bottom:8px; } button { cursor:pointer; } button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .card { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; } .muted { color:var(--muted); font-size:13px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; border:1px solid var(--line); }
+  .RECEIPTED { color:var(--ok); } .BLOCKED_BY_SENTINEL, .FAILED { color:var(--bad); } .DEFERRED, .AWAITING_HUMAN, .EXPIRED { color:var(--warn); }
+  pre { white-space:pre-wrap; word-break:break-word; margin:6px 0 0; font-size:12px; }
+</style>
+</head>
+<body>
+<h1>Minions</h1>
+<div id="login">
+  <input id="token" type="password" placeholder="Operator API token" autocomplete="off">
+  <input id="owner" placeholder="Owner wallet address (0x…)" autocomplete="off">
+  <button class="primary" id="go">Open dashboard</button>
+  <p class="muted">No sign-up. An owner is a wallet address. The token is kept for this tab only.</p>
+</div>
+<div id="app" hidden>
+  <div class="row"><button id="refresh">Refresh</button><button id="pause">Pause minions</button><button id="resume">Resume</button><button id="logout">Switch</button></div>
+  <div id="session" class="muted" style="margin-top:8px"></div>
+  <h2>Needs you</h2><div id="pending"></div>
+  <h2>Jobs</h2><div id="jobs"></div>
+  <h2>Activity</h2><div id="messages"></div>
+  <h2>Policy</h2><pre id="policy" class="card"></pre>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem("minions.token") || "", owner = sessionStorage.getItem("minions.owner") || "", timer;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "content-type": "application/json", authorization: "Bearer " + token } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || res.statusText);
+  return body;
+}
+async function load() {
+  try {
+    const d = await api("/api/owners/" + owner);
+    $("login").hidden = true; $("app").hidden = false;
+    $("session").textContent = d.session ? "Agent session expires " + new Date(d.session.expiry * 1000).toLocaleString() : "No agent session yet. Run the setup CLI.";
+    $("pending").innerHTML = d.pendingApprovals.length ? "" : '<p class="muted">Nothing waiting.</p>';
+    for (const a of d.pendingApprovals) {
+      const c = document.createElement("div"); c.className = "card";
+      const amber = a.lane === "amber";
+      c.innerHTML = "<b>" + (amber ? "Going ahead unless you stop it" : "Needs your approval") + "</b><div>" + esc(a.summary) + '</div><div class="muted">Decide by ' + new Date(a.deadline).toLocaleTimeString() + '</div><div class="row"></div>';
+      const row = c.querySelector(".row");
+      const btn = (label, decision, cls) => { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.onclick = async () => { await api("/api/jobs/" + encodeURIComponent(a.jobId) + "/decision", { method: "POST", body: JSON.stringify({ decision }) }); load(); }; row.appendChild(b); };
+      if (amber) btn("Stop it", "vetoed"); else { btn("Approve", "approved", "primary"); btn("Reject", "rejected"); }
+      $("pending").appendChild(c);
+    }
+    $("jobs").innerHTML = d.jobs.length ? "" : '<p class="muted">No paydays yet.</p>';
+    for (const j of d.jobs) {
+      const c = document.createElement("div"); c.className = "card";
+      c.innerHTML = '<span class="pill ' + j.state + '">' + esc(j.state) + '</span> <span class="muted">' + new Date(j.updatedAt).toLocaleString() + '</span><div class="muted">' + esc(j.jobId) + '</div><div class="row"><button>Trail</button></div><pre hidden></pre>';
+      const pre = c.querySelector("pre");
+      c.querySelector("button").onclick = async () => { if (!pre.hidden) { pre.hidden = true; return; } const t = await api("/api/jobs/" + encodeURIComponent(j.jobId)); pre.textContent = t.entries.map((e) => new Date(e.at).toLocaleTimeString() + "  " + e.state + "  " + (e.note || "")).join("\n"); pre.hidden = false; };
+      $("jobs").appendChild(c);
+    }
+    $("messages").innerHTML = d.messages.map((m) => '<div class="muted">' + new Date(m.at).toLocaleString() + " · " + esc(m.text) + "</div>").join("") || '<p class="muted">Quiet.</p>';
+    $("policy").textContent = JSON.stringify(d.policy, null, 2);
+  } catch (e) { $("login").hidden = false; $("app").hidden = true; alert(e.message); }
+}
+$("go").onclick = () => { token = $("token").value.trim(); owner = $("owner").value.trim(); sessionStorage.setItem("minions.token", token); sessionStorage.setItem("minions.owner", owner); load(); clearInterval(timer); timer = setInterval(load, 8000); };
+$("refresh").onclick = load;
+$("pause").onclick = async () => { await api("/api/owners/" + owner + "/active", { method: "POST", body: JSON.stringify({ active: false }) }); load(); };
+$("resume").onclick = async () => { await api("/api/owners/" + owner + "/active", { method: "POST", body: JSON.stringify({ active: true }) }); load(); };
+$("logout").onclick = () => { sessionStorage.clear(); location.reload(); };
+if (token && owner) { load(); timer = setInterval(load, 8000); }
+</script>
+</body>
+</html>

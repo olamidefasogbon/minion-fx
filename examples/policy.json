@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "owner": "0xYOUR_ALTANA_WALLET_ADDRESS",
+  "incomeToken": "USDT",
+  "expiresAt": 1893456000000,
+  "minDeposit": "10000000",
+  "splits": [
+    { "id": "keep", "kind": "keep", "bps": 2000 },
+    { "id": "family", "kind": "convert_pay", "bps": 4000, "payeeId": "family", "toToken": "cNGN", "minRate": "1400000000", "baselineRate": "1450000000" },
+    { "id": "reais", "kind": "convert_keep", "bps": 2000, "toToken": "wBRL", "minRate": "5000000" },
+    { "id": "rent", "kind": "pay", "bps": 2000, "payeeId": "landlord" }
+  ],
+  "payees": [
+    { "id": "family", "label": "Family", "address": "0x0000000000000000000000000000000000000001", "trust": "approved" },
+    { "id": "landlord", "label": "Landlord", "address": "0x0000000000000000000000000000000000000002", "trust": "new" }
+  ],
+  "rate": { "maxSlippageBps": 50, "maxQuoteDeviationBps": 100, "maxQuoteAgeMs": 60000 },
+  "caps": { "perJob": "1000000000", "perDay": "2000000000" },
+  "lanes": { "autoMax": "100000000", "vetoMax": "800000000", "vetoWindowMs": 600000 }
+}
