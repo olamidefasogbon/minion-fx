@@ -13,10 +13,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "evals": "tsx evals/run.ts",
-    "start": "tsx src/server/main.ts",
-    "check": "tsx src/cli/check.ts",
-    "setup": "tsx src/cli/setup.ts",
-    "verify-tx": "tsx src/cli/verifytx.ts"
+    "start": "tsx --env-file=.env src/server/main.ts",
+    "check": "tsx --env-file=.env src/cli/check.ts",
+    "setup": "tsx --env-file=.env src/cli/setup.ts",
+    "verify-tx": "tsx --env-file=.env src/cli/verifytx.ts"
   },
   "dependencies": {
     "@altananetwork/sdk": "^1.2.0",

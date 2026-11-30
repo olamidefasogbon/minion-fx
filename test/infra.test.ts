@@ -203,9 +203,10 @@ describe("config and attribution", () => {
     expect(() => loadEnv({ ...good, API_TOKEN: "short" })).toThrow(/API_TOKEN/);
     expect(() => loadEnv({ ...good, SESSION_ENC_KEY: "zz" })).toThrow(/SESSION_ENC_KEY/);
   });
-  it("checks the attribution code against the repo", () => {
-    expect(() => assertAttributionMatchesRepo("celo_7b3c251337be", "gigahierz/trading-bot-updown")).not.toThrow();
-    expect(() => assertAttributionMatchesRepo("celo_000000000000", "gigahierz/trading-bot-updown")).toThrow(/does not match/);
+  it("checks the attribution code against the repo: warns by default, stops when strict", () => {
+    expect(() => assertAttributionMatchesRepo("celo_7b3c251337be", "gigahierz/trading-bot-updown", true)).not.toThrow();
+    expect(() => assertAttributionMatchesRepo("celo_000000000000", "gigahierz/trading-bot-updown", true)).toThrow(/was not derived from/);
+    expect(() => assertAttributionMatchesRepo("celo_000000000000", "gigahierz/trading-bot-updown", false)).not.toThrow();
   });
 });
 
