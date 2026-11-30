@@ -6,3 +6,7 @@ dist
 *.log
 .DS_Store
 coverage
+
+policy.json
+.agents/
+.claude/

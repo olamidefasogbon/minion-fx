@@ -13,6 +13,8 @@ export interface ApiDeps {
   sessionEncKey: string;
   now: () => number;
   indexHtmlPath: string;
+  /** Block explorer base URL, used by the dashboard to link transactions. */
+  explorerUrl?: string;
   /** Drop cached wiring for an owner after its session or policy changes. */
   invalidate: (owner: string) => void;
 }
@@ -57,7 +59,7 @@ export function createApi(deps: ApiDeps): Server {
         res.end(readFileSync(deps.indexHtmlPath));
         return;
       }
-      if (req.method === "GET" && path === "/api/health") return json(res, 200, { ok: true, tokens: deps.tokens.list().map((t) => ({ symbol: t.symbol, decimals: t.decimals })) });
+      if (req.method === "GET" && path === "/api/health") return json(res, 200, { ok: true, explorer: deps.explorerUrl ?? null, tokens: deps.tokens.list().map((t) => ({ symbol: t.symbol, decimals: t.decimals })) });
       if (!path.startsWith("/api/")) return json(res, 404, { error: "not found" });
       if (!authorised(req, deps.apiToken)) return json(res, 401, { error: "unauthorised" });
 

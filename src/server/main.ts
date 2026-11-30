@@ -63,7 +63,7 @@ async function main() {
   });
 
   const here = dirname(fileURLToPath(import.meta.url));
-  const server = createApi({ store, tokens, apiToken: env.API_TOKEN, sessionEncKey: env.SESSION_ENC_KEY, now: () => Date.now(), indexHtmlPath: resolve(here, "../../web/index.html"), invalidate: (o) => wiring.delete(o.toLowerCase()) });
+  const server = createApi({ store, tokens, apiToken: env.API_TOKEN, sessionEncKey: env.SESSION_ENC_KEY, now: () => Date.now(), indexHtmlPath: resolve(here, "../../web/index.html"), explorerUrl: "https://celoscan.io", invalidate: (o) => wiring.delete(o.toLowerCase()) });
   server.listen(env.PORT, () => console.log(`dashboard and API on :${env.PORT}`));
 
   const loop = () => runner.tick().catch((e) => console.error("tick failed:", e)).finally(() => setTimeout(loop, env.POLL_INTERVAL_MS));
