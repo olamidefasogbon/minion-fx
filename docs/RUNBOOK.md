@@ -13,7 +13,7 @@ cp .env.example .env
 openssl rand -hex 32     # SESSION_ENC_KEY
 openssl rand -hex 24     # API_TOKEN
 ```
-Fill `CELO_RPC_URL`, `ATTRIBUTION_CODE`, `GITHUB_REPO` (exact owner/repo). Get a Textile API key from the Textile app (profile menu, API keys) and set `TEXTILE_API_KEY`; it removes the wallet-signature step.
+Fill `CELO_RPC_URL`, `ATTRIBUTION_CODE`, `GITHUB_REPO` (exact owner/repo). `TEXTILE_API_KEY` is optional: Textile issues keys on request (not self-serve), and without one firm quotes use Textile's keyless wallet-signature proof. That proof with an Altana smart wallet is untested, so on your first payday watch the trail for a `no firm quote` or signature error and, if it appears, ask Textile (or the builders' group) for a key.
 
 ## 2. Preflight (read-only)
 ```bash

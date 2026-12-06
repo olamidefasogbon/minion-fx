@@ -7,6 +7,8 @@ Run `npm test` and `npm run evals`.
 3. **Fault injection** (`evals/faults.ts`): 25 single, named faults including wrong or unlisted payees, double payment, decimals mix-ups (including a wBRL 18-decimal case), stale or expired quotes, rate below floor, mismatched pairs, understated lane, missing reference quote, conservation leaks, revoked or expired policy, lowered or exhausted caps, tampered slippage, split skew, unknown tokens. Four harmless controls measure false positives.
 4. **Infrastructure** (`test/infra.test.ts`): encryption at rest, SQLite persistence and crash recovery, the dashboard approval flow, the Textile client against a fake server (keyed and keyless), the executor (approve before swap, USDT allowance reset, idempotency, pinned reactor, expired quote), config and attribution checks, the HTTP API.
 
+5. **Guardrail canary** (`test/canary.test.ts`): the same idea as fault injection, but running continuously in production on each owner's own policy. See `docs/CANARY.md`.
+
 ## Limits
 These run on mocks. Real Textile prices, the Altana relay and mainnet can differ. Add a fault whenever a new failure mode is imagined or seen live.
 

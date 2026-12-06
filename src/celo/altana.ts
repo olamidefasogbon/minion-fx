@@ -73,10 +73,22 @@ export interface GrantBundle {
  * Run by the OWNER side (the person holding the wallet's admin signer): grant the agent a scoped
  * session. The agent's session key is generated here and handed to the server in a bundle.
  */
-export async function grantAgentSession(client: Client, args: { adminSigner: Signer; wallet: { address: Address }; permissions: SessionPermissions; expirySeconds: number }): Promise<GrantBundle> {
+export async function grantAgentSession(
+  client: Client,
+  args: {
+    adminSigner: Signer;
+    wallet: { address: Address };
+    permissions: SessionPermissions;
+    expirySeconds: number;
+    /** Tokens the session may pay relay fees in. Each gets a daily spend cap, or the session cannot pay fees in it. */
+    feeTokens?: Address[];
+    /** Daily cap, in smallest units, for each fee token that does not already have a spend cap. */
+    feeSpendLimit?: bigint;
+  },
+): Promise<GrantBundle> {
   const sessionKey = generatePrivateKey();
   const expiry = Math.floor(Date.now() / 1000) + args.expirySeconds;
-  const granted = await client.grantSession({ wallet: args.wallet, signer: args.adminSigner, permissions: args.permissions, expiry, sessionSigner: signerFromPrivateKey(sessionKey) });
+  const granted = await client.grantSession({ wallet: args.wallet, signer: args.adminSigner, permissions: args.permissions, expiry, sessionSigner: signerFromPrivateKey(sessionKey), ...(args.feeTokens ? { feeToken: args.feeTokens } : {}), ...(args.feeSpendLimit !== undefined ? { feeSpendLimit: args.feeSpendLimit } : {}) });
   if (granted.status !== "granted") throw new Error(`grant failed: ${JSON.stringify(granted.legs.map((l) => ({ chain: l.chainId, kind: l.kind, status: l.status, reason: l.reason })))}`);
   return { serialized: serializeSession(granted), sessionKey, wallet: args.wallet.address, expiry };
 }

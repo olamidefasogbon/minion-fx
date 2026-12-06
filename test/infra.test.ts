@@ -221,7 +221,9 @@ describe("HTTP API", () => {
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const auth = { "content-type": "application/json", authorization: `Bearer ${"t".repeat(20)}` };
     try {
-      expect((await fetch(`${base}/api/health`)).status).toBe(200);
+      const health = (await (await fetch(`${base}/api/health`)).json()) as { tokens: { symbol: string; decimals: number }[]; explorer: string | null };
+      expect(health.tokens.find((t) => t.symbol === "wBRL")?.decimals).toBe(18);
+      expect(health.explorer).toBeNull();
       expect((await fetch(`${base}/api/owners/${OWNER}`)).status).toBe(401);
       const policy = JSON.parse(JSON.stringify(examplePolicy(), (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
       const bad = await fetch(`${base}/api/owners`, { method: "POST", headers: auth, body: JSON.stringify({ policy: { ...policy, incomeToken: "NOPE" }, serialized: {}, sessionKey: "0x1", wallet: OWNER, expiry: 1 }) });
@@ -235,6 +237,17 @@ describe("HTTP API", () => {
       expect(decryptSecret(stored.encrypted, KEY)).toContain("0xabc");
       const view = (await (await fetch(`${base}/api/owners/${OWNER}`, { headers: auth })).json()) as { policy: { incomeToken: string } };
       expect(view.policy.incomeToken).toBe("USDT");
+      store.registerJob("done1", OWNER, NOW);
+      store.append({ jobId: "done1", state: "DETECTED", at: 1, data: { amount: "20000000", token: "USDT" } });
+      store.append({ jobId: "done1", state: "PLANNED", at: 2 });
+      store.append({ jobId: "done1", state: "VERIFIED", at: 3 });
+      store.append({ jobId: "done1", state: "SUBMITTED", at: 4 });
+      store.append({ jobId: "done1", state: "CONFIRMED", at: 5 });
+      store.append({ jobId: "done1", state: "RECEIPTED", at: 6, data: { receipt: { spend: "16000000", savingsVsBaseline: { cNGN: "5000000" } } } });
+      const withSummary = (await (await fetch(`${base}/api/owners/${OWNER}`, { headers: auth })).json()) as { active: boolean; summary: { completed: number; spent: string; deposited: string; saved: Record<string, string> }; jobs: { amount: string | null }[] };
+      expect(withSummary.active).toBe(true);
+      expect(withSummary.summary).toMatchObject({ completed: 1, spent: "16000000", deposited: "20000000", saved: { cNGN: "5000000" } });
+      expect(withSummary.jobs[0]?.amount).toBe("20000000");
       store.registerJob("jobx", OWNER, NOW);
       store.createApproval({ jobId: "jobx", owner: OWNER, lane: "red", summary: "s", createdAt: NOW, deadline: NOW + 1000 });
       const bogus = await fetch(`${base}/api/jobs/jobx/decision`, { method: "POST", headers: auth, body: JSON.stringify({ decision: "maybe" }) });

@@ -4,6 +4,7 @@ import { timingSafeEqual } from "node:crypto";
 import { assertTokensKnown, parsePolicy } from "../core/policy.js";
 import type { TokenRegistry } from "../core/tokens.js";
 import { encryptSecret } from "../infra/crypto.js";
+import { runOwnerCanary } from "./canaryJob.js";
 import type { SqliteStore } from "../infra/sqliteStore.js";
 
 export interface ApiDeps {
@@ -15,6 +16,8 @@ export interface ApiDeps {
   indexHtmlPath: string;
   /** Block explorer base URL, used by the dashboard to link transactions. */
   explorerUrl?: string;
+  /** True only for the local simulation (npm run ui:sim): the dashboard shows a banner. */
+  simulated?: boolean;
   /** Drop cached wiring for an owner after its session or policy changes. */
   invalidate: (owner: string) => void;
 }
@@ -59,7 +62,7 @@ export function createApi(deps: ApiDeps): Server {
         res.end(readFileSync(deps.indexHtmlPath));
         return;
       }
-      if (req.method === "GET" && path === "/api/health") return json(res, 200, { ok: true, explorer: deps.explorerUrl ?? null, tokens: deps.tokens.list().map((t) => ({ symbol: t.symbol, decimals: t.decimals })) });
+      if (req.method === "GET" && path === "/api/health") return json(res, 200, { ok: true, simulated: deps.simulated ?? false, explorer: deps.explorerUrl ?? null, tokens: deps.tokens.list().map((t) => ({ symbol: t.symbol, decimals: t.decimals })) });
       if (!path.startsWith("/api/")) return json(res, 404, { error: "not found" });
       if (!authorised(req, deps.apiToken)) return json(res, 401, { error: "unauthorised" });
 
@@ -68,11 +71,29 @@ export function createApi(deps: ApiDeps): Server {
         const policy = store.getPolicy(owner);
         if (!policy) return json(res, 404, { error: "unknown owner" });
         const session = store.getSession(owner);
+        const rows = store.jobsFor(owner, 200);
+        let deposited = 0n, spent = 0n, completed = 0;
+        const saved: Record<string, bigint> = {};
+        const jobs = rows.map((j) => {
+          const entries = store.entries(j.jobId);
+          const first = entries[0]?.data as { amount?: string; token?: string } | undefined;
+          const receipt = (entries.find((e) => e.state === "RECEIPTED")?.data as { receipt?: { spend?: string; savingsVsBaseline?: Record<string, string> } } | undefined)?.receipt;
+          if (receipt) {
+            completed += 1;
+            spent += BigInt(receipt.spend ?? "0");
+            if (first?.amount) deposited += BigInt(first.amount);
+            for (const [t, v] of Object.entries(receipt.savingsVsBaseline ?? {})) saved[t] = (saved[t] ?? 0n) + BigInt(v);
+          }
+          return { ...j, amount: first?.amount ?? null, token: first?.token ?? null };
+        });
         return json(res, 200, {
           policy,
+          active: store.isActive(owner),
+          canary: store.getCanary(owner) ?? null,
           session: session ? { wallet: session.wallet, expiry: session.expiry } : null,
           pendingApprovals: store.pendingApprovals(owner),
-          jobs: store.jobsFor(owner),
+          jobs,
+          summary: { paydays: rows.length, completed, deposited, spent, saved },
           messages: store.messages(owner),
         });
       }
@@ -86,6 +107,13 @@ export function createApi(deps: ApiDeps): Server {
         if (!["approved", "rejected", "vetoed"].includes(body.decision ?? "")) return json(res, 400, { error: "decision must be approved, rejected or vetoed" });
         const ok = store.decide(decodeURIComponent(decision), body.decision as "approved" | "rejected" | "vetoed");
         return json(res, ok ? 200 : 409, { ok });
+      }
+
+      const canaryOwner = /^\/api\/owners\/(0x[a-fA-F0-9]{40})\/canary$/.exec(path)?.[1];
+      if (req.method === "POST" && canaryOwner) {
+        const pol = store.getPolicy(canaryOwner);
+        if (!pol) return json(res, 404, { error: "unknown owner" });
+        return json(res, 200, runOwnerCanary(store, deps.tokens, pol, deps.now()));
       }
 
       const active = /^\/api\/owners\/(0x[a-fA-F0-9]{40})\/active$/.exec(path)?.[1];

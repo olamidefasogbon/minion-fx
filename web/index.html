@@ -3,68 +3,276 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Minions</title>
+<title>Minions: your dollar income, handled within limits you set</title>
+<meta name="description" content="Small workers for people paid in dollars. They split each payday by your rules, convert at a fair rate, pay the people you choose, and ask you only when it matters.">
 <style>
-  :root { color-scheme: light dark; --bg:#fff; --fg:#161616; --muted:#6b6b6b; --line:#e2e2e2; --card:#fafafa; --ok:#0a7d33; --warn:#a15c00; --bad:#b3261e; --accent:#2f5bea; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#141414; --fg:#f0f0f0; --muted:#9a9a9a; --line:#2c2c2c; --card:#1c1c1c; --ok:#4cc97a; --warn:#f0b04c; --bad:#ff7a70; --accent:#8aa4ff; } }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:16px; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); max-width:780px; margin-inline:auto; }
-  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:26px 0 8px; }
-  input, button { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
-  input { width:100%; margin-bottom:8px; } button { cursor:pointer; } button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  :root {
+    color-scheme: light dark;
+    --bg:#f7f4ee; --card:#fdfbf7; --raised:#efe9df; --side:#f1ece3;
+    --fg:#1f1b16; --fg2:#5e554a; --fg3:#7b7266;
+    --line:rgba(31,27,22,.10); --line2:rgba(31,27,22,.18);
+    --accent:#2f6f4f; --accent-soft:rgba(47,111,79,.10); --on-accent:#fff;
+    --pos:#16a34a; --neg:#dc2626; --warn:#a15c00;
+    --shadow:0 1px 2px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#161513; --card:#1c1a18; --raised:#262421; --side:#191816;
+      --fg:#efe9de; --fg2:#aaa398; --fg3:#8a847a;
+      --line:rgba(239,233,222,.08); --line2:rgba(239,233,222,.16);
+      --accent:#7cc69b; --accent-soft:rgba(124,198,155,.12); --on-accent:#10241a;
+      --pos:#4cc38a; --neg:#e5484d; --warn:#e0a24a; --shadow:none;
+    }
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/24px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing:antialiased; }
+  [hidden] { display:none !important; }
   a { color:var(--accent); }
-  .card { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; } .muted { color:var(--muted); font-size:13px; }
-  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:12px; border:1px solid var(--line); }
-  .RECEIPTED { color:var(--ok); } .BLOCKED_BY_SENTINEL, .FAILED { color:var(--bad); } .DEFERRED, .AWAITING_HUMAN, .EXPIRED, .BLOCKED { color:var(--warn); }
-  .mono { font-family: ui-monospace, Consolas, monospace; font-size:12px; word-break:break-all; }
-  ul.rules { margin:6px 0 0; padding-left:20px; } ul.rules li { margin:3px 0; }
-  pre { white-space:pre-wrap; word-break:break-word; margin:6px 0 0; font-size:12px; }
-  .big { font-size:22px; font-weight:600; }
+  h1,h2,h3,p { margin:0; }
+  .mono { font-family:ui-monospace, "Cascadia Mono", Consolas, monospace; font-size:12px; line-height:16px; word-break:break-all; font-variant-numeric:tabular-nums; }
+  .muted { color:var(--fg3); font-size:13px; line-height:20px; }
+  .num { font-variant-numeric:tabular-nums; }
+  /* Buttons and inputs */
+  button, input { font:inherit; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 16px; border-radius:8px; border:1px solid var(--line2); background:var(--card); color:var(--fg); cursor:pointer; text-decoration:none; font-weight:500; box-shadow:var(--shadow); }
+  .btn:hover { background:var(--raised); }
+  .btn.primary { background:var(--fg); color:var(--bg); border-color:transparent; }
+  .btn.primary:hover { opacity:.9; }
+  .btn.ghost { background:none; border-color:transparent; box-shadow:none; color:var(--fg2); }
+  .btn.sm { min-height:32px; padding:4px 12px; font-size:13px; }
+  .btn.danger:hover { color:var(--neg); }
+  input.field { width:100%; min-height:40px; padding:8px 12px; border-radius:8px; border:1px solid var(--line2); background:var(--card); color:var(--fg); margin-top:4px; }
+  input.field:focus, .btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  label.lbl { display:block; font-size:13px; line-height:20px; color:var(--fg2); margin-top:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; box-shadow:var(--shadow); }
+  .chip { display:inline-flex; align-items:center; gap:8px; padding:2px 12px; border-radius:99px; border:1px solid var(--line2); font-size:12px; line-height:20px; color:var(--fg2); }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--fg3); flex:none; }
+  .dot.ok { background:var(--pos); } .dot.warn { background:var(--warn); } .dot.bad { background:var(--neg); }
+  /* Route and slip */
+  .route { display:flex; align-items:center; margin:12px 0 4px; }
+  .route .stop { width:8px; height:8px; border-radius:50%; background:var(--line2); flex:none; }
+  .route .stop.done { background:var(--fg2); } .route .stop.end { background:var(--accent); }
+  .route .stop.bad { background:var(--neg); } .route .stop.hold { background:var(--warn); }
+  .route .link { height:1px; background:var(--line2); flex:1; min-width:16px; } .route .link.done { background:var(--fg3); }
+  .route-labels { display:flex; justify-content:space-between; color:var(--fg3); font-size:12px; line-height:16px; }
+  .slip { margin-top:12px; padding:16px 0; border-top:1px dashed var(--fg3); border-bottom:1px dashed var(--fg3); }
+  .slip .line { display:flex; justify-content:space-between; gap:16px; padding:2px 0; font-variant-numeric:tabular-nums; }
+  .slip .total { font-size:28px; line-height:32px; font-weight:600; color:var(--accent); margin:4px 0 8px; font-variant-numeric:tabular-nums; }
+  pre.trail { white-space:pre-wrap; word-break:break-word; margin:12px 0 0; font:12px/16px ui-monospace, Consolas, monospace; color:var(--fg2); }
+
+  /* Landing */
+  .nav { position:sticky; top:0; z-index:5; background:color-mix(in srgb, var(--bg) 92%, transparent); border-bottom:1px solid var(--line); backdrop-filter:blur(8px); }
+  .nav .in { max-width:1120px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; gap:32px; }
+  .brand { font-weight:600; font-size:18px; color:var(--fg); text-decoration:none; display:flex; align-items:center; gap:8px; }
+  .brand i { width:20px; height:20px; border-radius:6px; background:var(--accent); display:inline-block; }
+  .nav .links { display:flex; gap:24px; flex:1; } .nav .links a { color:var(--fg2); text-decoration:none; font-size:14px; }
+  .nav .links a:hover { color:var(--fg); }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 24px; }
+  .hero { padding:80px 0 64px; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:48px; align-items:center; }
+  .hero h1 { font-size:48px; line-height:52px; font-weight:600; letter-spacing:-.02em; }
+  .hero p.lead { font-size:18px; line-height:28px; color:var(--fg2); margin-top:16px; max-width:520px; }
+  .hero .cta { display:flex; gap:12px; margin-top:32px; flex-wrap:wrap; }
+  .hero .fine { margin-top:16px; }
+  section.band { padding:64px 0; border-top:1px solid var(--line); }
+  .eyebrow { font-size:13px; line-height:20px; color:var(--accent); font-weight:600; margin-bottom:8px; }
+  h2.title { font-size:32px; line-height:40px; font-weight:600; letter-spacing:-.01em; max-width:640px; }
+  p.sub { color:var(--fg2); font-size:16px; line-height:24px; margin-top:12px; max-width:640px; }
+  .cols3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:32px; }
+  .cols4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-top:32px; }
+  .step .n { font-size:13px; color:var(--fg3); font-variant-numeric:tabular-nums; }
+  .step h3, .feat h3 { font-size:16px; line-height:24px; font-weight:600; margin:8px 0 4px; }
+  .step p, .feat p { color:var(--fg2); font-size:14px; line-height:22px; }
+  .tag { font-size:12px; line-height:16px; padding:2px 8px; border-radius:6px; background:var(--accent-soft); color:var(--accent); margin-left:8px; font-weight:500; }
+  .tag.soon { background:var(--raised); color:var(--fg3); }
+  details.faq { border-top:1px solid var(--line); padding:16px 0; } details.faq:last-child { border-bottom:1px solid var(--line); }
+  details.faq summary { cursor:pointer; font-weight:500; } details.faq p { color:var(--fg2); margin-top:8px; max-width:720px; }
+  footer.foot { border-top:1px solid var(--line); padding:32px 0 48px; color:var(--fg3); font-size:13px; }
+  .corridors { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+
+  /* Auth */
+  .authwrap { min-height:100vh; display:grid; place-items:center; padding:24px; }
+  .authcard { width:100%; max-width:420px; }
+  .authcard h1 { font-size:24px; line-height:32px; font-weight:600; margin:16px 0 4px; }
+  .err { color:var(--neg); font-size:13px; line-height:20px; margin-top:12px; }
+
+  /* App shell */
+  .shell { display:grid; grid-template-columns:240px minmax(0,1fr); min-height:100vh; }
+  .side { background:var(--side); border-right:1px solid var(--line); padding:20px 16px; display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh; }
+  .side .brand { padding:0 8px 20px; }
+  .navi { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; border-radius:8px; color:var(--fg2); text-decoration:none; font-size:14px; line-height:20px; }
+  .navi:hover { background:var(--raised); color:var(--fg); }
+  .navi.on { background:var(--card); color:var(--fg); border:1px solid var(--line); font-weight:500; }
+  .badge { min-width:20px; padding:0 8px; border-radius:99px; background:var(--warn); color:#fff; font-size:12px; line-height:20px; text-align:center; }
+  .side .spacer { flex:1; }
+  .main { min-width:0; }
+  .top { display:flex; align-items:center; gap:12px; padding:16px 32px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .top h1 { font-size:20px; line-height:28px; font-weight:600; flex:1; min-width:120px; }
+  .content { padding:32px; max-width:1120px; }
+  .strip { margin:16px 32px 0; padding:8px 12px; border:1px solid var(--line2); border-radius:8px; color:var(--fg3); font-size:13px; line-height:20px; }
+  .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:32px; }
+  .stat .k { color:var(--fg3); font-size:13px; line-height:20px; }
+  .stat .v { font-size:28px; line-height:36px; font-weight:600; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .stat .v small { font-size:14px; font-weight:400; color:var(--fg3); }
+  .two { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:32px; align-items:start; }
+  .sec { margin-bottom:32px; } .sec > h2 { font-size:14px; line-height:20px; font-weight:600; margin-bottom:12px; color:var(--fg2); }
+  .stack > * + * { margin-top:12px; }
+  .job { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 16px; }
+  .tbl { width:100%; border-collapse:collapse; font-size:14px; }
+  .tbl th { text-align:left; font-weight:500; color:var(--fg3); font-size:13px; padding:8px 12px; border-bottom:1px solid var(--line); }
+  .tbl td { padding:12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .tbl tr:last-child td { border-bottom:0; }
+  .tbl-wrap { overflow-x:auto; padding:0; }
+  .empty { text-align:center; color:var(--fg3); padding:32px 16px; }
+  .empty b { display:block; color:var(--fg); font-weight:500; margin-bottom:4px; }
+  ul.rules { list-style:none; padding:0; margin:0; } ul.rules li { padding:8px 0; border-top:1px solid var(--line); color:var(--fg2); font-size:14px; line-height:20px; } ul.rules li:first-child { border-top:0; padding-top:0; }
+  .kv { display:grid; grid-template-columns:140px minmax(0,1fr); gap:8px 16px; font-size:14px; } .kv dt { color:var(--fg3); } .kv dd { margin:0; word-break:break-all; }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--fg); color:var(--bg); padding:8px 16px; border-radius:8px; font-size:13px; z-index:20; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  @media (max-width:900px) {
+    .hero { grid-template-columns:1fr; padding:48px 0; gap:32px; } .hero h1 { font-size:36px; line-height:40px; }
+    .cols3, .cols4, .stats { grid-template-columns:1fr 1fr; } .two { grid-template-columns:1fr; }
+    .shell { grid-template-columns:1fr; } .side { position:static; height:auto; flex-direction:row; overflow-x:auto; align-items:center; border-right:0; border-bottom:1px solid var(--line); padding:12px 16px; }
+    .side .brand { padding:0 12px 0 0; } .side .spacer { display:none; } .nav .links { display:none; }
+    .top, .content { padding-left:16px; padding-right:16px; } .strip { margin:16px 16px 0; }
+  }
+  @media (max-width:560px) { .cols3, .cols4, .stats { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
-<h1>Minions</h1>
-<p class="muted" style="margin-top:0">Small workers for your dollar income. They act only inside the limits you set.</p>
 
-<div id="login">
-  <input id="token" type="password" placeholder="Operator API token" autocomplete="off">
-  <input id="owner" placeholder="Owner wallet address (0x…)" autocomplete="off">
-  <button class="primary" id="go">Open dashboard</button>
-  <p class="muted">No sign-up. An owner is a wallet address. The token is kept for this tab only.</p>
-</div>
+<!-- ============ Landing ============ -->
+<div id="landing">
+  <header class="nav"><div class="in">
+    <a class="brand" href="#/"><i></i>Minions</a>
+    <nav class="links"><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#faq">FAQ</a></nav>
+    <a class="btn primary sm" href="#/app">Open dashboard</a>
+  </div></header>
 
-<div id="app" hidden>
-  <div class="card">
-    <div class="muted">Wallet</div>
-    <div class="mono" id="wallet"></div>
-    <div class="muted" id="session" style="margin-top:6px"></div>
-    <div class="row"><button id="refresh">Refresh</button><button id="pause">Pause minions</button><button id="resume">Resume</button><button id="logout">Switch</button></div>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <span class="chip"><span class="dot ok"></span>Beta on Celo mainnet</span>
+        <h1 style="margin-top:16px">Your dollar income, handled within limits you set</h1>
+        <p class="lead">Minions are small workers for people paid in dollars. They split each payday by your rules, convert at a fair rate, pay the people you choose, and ask you only when it matters.</p>
+        <div class="cta"><a class="btn primary" href="#/app">Open dashboard</a><a class="btn" href="#how">See how it works</a></div>
+        <p class="muted fine">You keep custody of your wallet. The workers act only through a limited, expiring session you can revoke.</p>
+      </div>
+      <div class="card" aria-label="Example payday">
+        <div class="row" style="justify-content:space-between"><span class="state"><span class="dot ok"></span>Paid</span><span class="chip">Example, not real data</span></div>
+        <div class="route"><span class="stop end"></span><span class="link done"></span><span class="stop end"></span><span class="link done"></span><span class="stop end"></span><span class="link done"></span><span class="stop end"></span></div>
+        <div class="route-labels"><span>Deposit</span><span>Plan</span><span>Check</span><span>Paid</span></div>
+        <div class="slip">
+          <div class="muted">Spent</div><div class="total">800.00 USDT</div>
+          <div class="line"><span class="muted">Kept in wallet</span><span>200.00 USDT</span></div>
+          <div class="line"><span class="muted">Sent to Family as cNGN</span><span>576,000 cNGN</span></div>
+          <div class="line"><span class="muted">Better than your usual rate</span><span>+16,000 cNGN</span></div>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <h2>Needs you</h2><div id="pending"></div>
+  <section class="band" id="how"><div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2 class="title">From deposit to receipt without the manual chores</h2>
+    <div class="cols4">
+      <div class="step"><div class="n">01</div><h3>It watches</h3><p>The Payday minion notices when dollars arrive in your wallet.</p></div>
+      <div class="step"><div class="n">02</div><h3>It plans</h3><p>It splits the deposit by your rules: what to keep, what to convert, who to pay.</p></div>
+      <div class="step"><div class="n">03</div><h3>It gets checked</h3><p>A separate checker rebuilds the plan and compares prices. If anything disagrees, nothing moves.</p></div>
+      <div class="step"><div class="n">04</div><h3>It pays and proves</h3><p>It re-checks the price right before paying, then keeps a receipt with transaction links.</p></div>
+    </div>
+  </div></section>
 
-  <h2>Your rules, in plain words</h2>
-  <div class="card"><ul class="rules" id="rules"></ul></div>
+  <section class="band"><div class="wrap">
+    <div class="eyebrow">Your workers</div>
+    <h2 class="title">One worker today, built to grow</h2>
+    <div class="cols3">
+      <div class="card feat"><h3>Payday minion<span class="tag">Live</span></h3><p>Splits each deposit, converts through Textile FX, pays your people, reports what you saved against your usual rate.</p></div>
+      <div class="card feat"><h3>Patient minion<span class="tag soon">Planned</span></h3><p>Waits for a better rate, or a deadline, before converting.</p></div>
+      <div class="card feat"><h3>Scheduled minion<span class="tag soon">Planned</span></h3><p>Pays a fixed person a fixed amount on a schedule, inside a cap.</p></div>
+    </div>
+    <p class="muted" style="margin-top:24px">Converts from USDT into naira (cNGN), Indonesian rupiah (IDRX), Argentine peso, Brazilian real, Mexican peso and Colombian peso, depending on what market makers are quoting.</p>
+  </div></section>
 
-  <h2>Paydays</h2><div id="jobs"></div>
-  <h2>Activity</h2><div id="messages"></div>
+  <section class="band" id="safety"><div class="wrap">
+    <div class="eyebrow">Safety</div>
+    <h2 class="title">Built so a worker cannot run away with your money</h2>
+    <div class="cols3">
+      <div class="card feat"><h3>Limits the wallet enforces</h3><p>Each worker gets a session with a daily spending cap and an expiry. You can revoke it in one transaction. Payees are checked by the second checker.</p></div>
+      <div class="card feat"><h3>A second checker</h3><p>The Sentinel rebuilds every plan from scratch and fails closed. And it tests itself: every hour it injects synthetic mistakes, like a wrong payee or a decimals mix-up, into a shadow payday on your own rules. If it ever misses one, the minions pause themselves.</p></div>
+      <div class="card feat"><h3>You decide when it matters</h3><p>Small payments to trusted people run on their own. Medium ones give you a window to stop them. Large ones or new people need your approval.</p></div>
+    </div>
+  </div></section>
+
+  <section class="band" id="faq"><div class="wrap">
+    <div class="eyebrow">Questions</div>
+    <h2 class="title">What people ask first</h2>
+    <div style="margin-top:32px;max-width:760px">
+      <details class="faq"><summary>Who holds my money?</summary><p>You do. Your funds sit in a non-custodial smart wallet. The workers hold only a limited, expiring session key that you grant and can revoke.</p></details>
+      <details class="faq"><summary>What can go wrong?</summary><p>A price can move or a conversion can fail. Then the payday is deferred or stops and tells you. A worker cannot spend past the daily limit or after the expiry. Some steps are not automatic yet: a payday that fails halfway is flagged for you to review.</p></details>
+      <details class="faq"><summary>Is this production-ready?</summary><p>No. It is a beta built for the Agents Open for Business hackathon on Celo, tested with simulated services and being run live with small amounts.</p></details>
+      <details class="faq"><summary>What does it cost?</summary><p>Nothing during the beta. You pay normal network and relay fees.</p></details>
+    </div>
+  </div></section>
+
+  <footer class="foot"><div class="wrap">Minions · Built for Agents Open for Business on Celo · Beta software, use small amounts</div></footer>
 </div>
+
+<!-- ============ Sign in ============ -->
+<div id="auth" class="authwrap" hidden>
+  <div class="card authcard">
+    <a class="brand" href="#/"><i></i>Minions</a>
+    <h1>Open your dashboard</h1>
+    <p class="muted">No sign-up. An owner is a wallet address.</p>
+    <label class="lbl" for="token">Operator token</label>
+    <input class="field" id="token" type="password" autocomplete="off">
+    <label class="lbl" for="owner">Owner wallet</label>
+    <input class="field" id="owner" placeholder="0x…" autocomplete="off">
+    <div class="err" id="autherr" hidden></div>
+    <button class="btn primary" id="go" style="width:100%;margin-top:24px">Open dashboard</button>
+    <p class="muted" style="margin-top:16px">The token stays in this browser tab only. <a href="#/">Back to home</a></p>
+  </div>
+</div>
+
+<!-- ============ App ============ -->
+<div id="shell" class="shell" hidden>
+  <aside class="side">
+    <a class="brand" href="#/"><i></i>Minions</a>
+    <a class="navi" data-nav="overview" href="#/app/overview">Overview</a>
+    <a class="navi" data-nav="paydays" href="#/app/paydays">Paydays</a>
+    <a class="navi" data-nav="approvals" href="#/app/approvals"><span>Approvals</span><span class="badge" id="navbadge" hidden>0</span></a>
+    <a class="navi" data-nav="rules" href="#/app/rules">Rules</a>
+    <a class="navi" data-nav="wallet" href="#/app/wallet">Wallet and session</a>
+    <div class="spacer"></div>
+    <button class="btn ghost sm" id="logout">Switch wallet</button>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <h1 id="title">Overview</h1>
+      <span class="chip" id="status"><span class="dot"></span><span id="statustext">Loading</span></span>
+      <button class="btn sm" id="toggle">Pause</button>
+    </div>
+    <div class="strip" id="simbanner" hidden>Simulation · made-up data from npm run ui:sim · nothing here is on chain</div>
+    <div class="content" id="view"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-let token = sessionStorage.getItem("minions.token") || "", owner = sessionStorage.getItem("minions.owner") || "", timer;
-let tokens = {}, explorer = null;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const S = { canaryOpen: false, token: sessionStorage.getItem("minions.token") || "", owner: sessionStorage.getItem("minions.owner") || "", data: null, health: null, view: "overview", open: new Set(), trails: {} };
+let tokens = {}, explorer = null, timer = null;
 
 async function api(path, opts = {}) {
-  const res = await fetch(path, { ...opts, headers: { "content-type": "application/json", authorization: "Bearer " + token } });
+  const res = await fetch(path, { ...opts, headers: { "content-type": "application/json", authorization: "Bearer " + S.token } });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || res.statusText);
+  if (!res.ok) { const e = new Error(body.error || res.statusText); e.status = res.status; throw e; }
   return body;
 }
+function toast(text) { const t = $("toast"); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 3500); }
 
-/** Base units to a readable number, using each token's real decimals from the server. */
+/* ---------- formatting ---------- */
 function human(base, symbol, digits = 2) {
   const d = tokens[symbol];
   if (d === undefined) return String(base);
@@ -73,91 +281,219 @@ function human(base, symbol, digits = 2) {
   return (neg ? "-" : "") + whole.toLocaleString("en-US") + (digits > 0 ? "." + frac : "");
 }
 const rate = (r) => (Number(BigInt(r)) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 2 });
-const secs = (ms) => ms >= 60000 ? Math.round(ms / 60000) + " minute(s)" : Math.round(ms / 1000) + " seconds";
+const secs = (ms) => ms >= 60000 ? Math.round(ms / 60000) + " minutes" : Math.round(ms / 1000) + " seconds";
 const short = (a) => a.slice(0, 8) + "…" + a.slice(-6);
-const txLink = (h) => explorer ? '<a target="_blank" rel="noopener" href="' + esc(explorer) + "/tx/" + esc(h) + '">' + esc(short(h)) + "</a>" : '<span class="mono">' + esc(h) + "</span>";
+const when = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", " + new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+const label = (s) => { const t = s.replaceAll("_", " ").toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+const txLink = (h) => explorer ? '<a target="_blank" rel="noopener" href="' + esc(explorer) + "/tx/" + esc(h) + '" class="mono">' + esc(short(h)) + "</a>" : '<span class="mono">' + esc(short(h)) + "</span>";
+const dotFor = (s) => s === "RECEIPTED" ? "ok" : (s === "FAILED" || s === "BLOCKED_BY_SENTINEL" || s === "BLOCKED") ? "bad" : "warn";
+const trustText = (p, y) => y.trust === "new" ? "Needs your approval every time" : y.trust === "approved" ? "Can be stopped within " + secs(p.lanes.vetoWindowMs) + ", up to " + human(p.lanes.vetoMax, p.incomeToken) + " " + p.incomeToken : "Runs automatically up to " + human(p.lanes.autoMax, p.incomeToken) + " " + p.incomeToken;
 
 function describePolicy(p) {
   const out = [];
   const inc = p.incomeToken;
-  out.push("When " + inc + " arrives, deposits under " + human(p.minDeposit, inc) + " " + inc + " are ignored.");
+  out.push("Deposits under " + human(p.minDeposit, inc) + " " + esc(inc) + " are ignored");
   for (const s of p.splits) {
     const pct = s.bps / 100 + "%";
     const payee = p.payees.find((x) => x.id === s.payeeId);
     const floor = s.minRate ? ", never below " + rate(s.minRate) + " " + esc(s.toToken) + " per " + esc(inc) : "";
-    if (s.kind === "keep") out.push(pct + " stays in your wallet.");
-    else if (s.kind === "pay") out.push(pct + " is sent to " + esc(payee.label) + " in " + esc(inc) + ".");
-    else if (s.kind === "convert_pay") out.push(pct + " is converted to " + esc(s.toToken) + floor + ", then sent to " + esc(payee.label) + ".");
-    else out.push(pct + " is converted to " + esc(s.toToken) + floor + " and kept in your wallet.");
+    if (s.kind === "keep") out.push(pct + " stays in your wallet");
+    else if (s.kind === "pay") out.push(pct + " is sent to " + esc(payee.label) + " in " + esc(inc));
+    else if (s.kind === "convert_pay") out.push(pct + " is converted to " + esc(s.toToken) + floor + ", then sent to " + esc(payee.label));
+    else out.push(pct + " is converted to " + esc(s.toToken) + floor + " and kept");
   }
-  for (const y of p.payees) {
-    const t = y.trust === "new" ? "needs your approval every time" : y.trust === "approved" ? "you get " + secs(p.lanes.vetoWindowMs) + " to stop it before it runs, for amounts up to " + human(p.lanes.vetoMax, inc) + " " + inc : "runs automatically for amounts up to " + human(p.lanes.autoMax, inc) + " " + inc;
-    out.push("Paying " + esc(y.label) + " " + t + ".");
-  }
-  out.push("Limits: at most " + human(p.caps.perJob, inc) + " " + inc + " per payday and " + human(p.caps.perDay, inc) + " " + inc + " per day. Expires " + new Date(p.expiresAt).toLocaleDateString() + ".");
+  for (const y of p.payees) out.push("Paying " + esc(y.label) + ": " + trustText(p, y).toLowerCase());
+  out.push("Limits: " + human(p.caps.perJob, inc) + " " + esc(inc) + " per payday, " + human(p.caps.perDay, inc) + " per day. Expires " + new Date(p.expiresAt).toLocaleDateString());
   return out;
 }
 
+const STAGE = { DETECTED:[1,""], PLANNED:[2,""], SKIPPED:[2,"hold"], DEFERRED:[2,"hold"], BLOCKED:[2,"bad"], BLOCKED_BY_SENTINEL:[2,"bad"], VERIFIED:[3,""], AWAITING_HUMAN:[3,"hold"], CANCELLED:[3,"hold"], EXPIRED:[3,"hold"], SUBMITTED:[3,""], FAILED:[3,"bad"], CONFIRMED:[4,"end"], RECEIPTED:[4,"end"] };
+function routeHtml(state) {
+  const [done, tone] = STAGE[state] || [1, ""];
+  let html = '<div class="route">';
+  for (let i = 1; i <= 4; i++) {
+    const cls = i <= done ? (tone === "end" ? "end" : "done") : "";
+    const stopTone = i === done && (tone === "bad" || tone === "hold") ? tone : "";
+    html += '<span class="stop ' + cls + " " + stopTone + '"></span>';
+    if (i < 4) html += '<span class="link ' + (i < done ? "done" : "") + '"></span>';
+  }
+  return html + '</div><div class="route-labels"><span>Deposit</span><span>Plan</span><span>Check</span><span>Paid</span></div>';
+}
 function receiptHtml(r) {
   if (!r) return "";
-  const parts = ['<div class="card" style="margin:8px 0 0"><div class="big">Done</div><div class="muted">Spent ' + human(r.spend, tokens.__income || "USDT") + " " + esc(tokens.__income || "USDT") + "</div>"];
+  const inc = tokens.__income || "USDT";
+  const lines = ['<div class="slip"><div class="muted">Spent</div><div class="total">' + human(r.spend, inc) + " " + esc(inc) + "</div>"];
   for (const [t, v] of Object.entries(r.savingsVsBaseline || {})) {
     const n = BigInt(v);
-    parts.push("<div>" + (n >= 0n ? "Better than your usual rate by " : "Worse than your usual rate by ") + "<b>" + human(n < 0n ? -n : n, t) + " " + esc(t) + "</b></div>");
+    lines.push('<div class="line"><span>' + (n >= 0n ? "Better than your usual rate" : "Worse than your usual rate") + "</span><span>" + (n >= 0n ? "+" : "-") + human(n < 0n ? -n : n, t) + " " + esc(t) + "</span></div>");
   }
-  parts.push("<div class=\"muted\" style=\"margin-top:6px\">Transactions</div>");
-  for (const x of r.txs) parts.push("<div>" + esc(x.label) + " · " + txLink(x.txHash) + "</div>");
-  parts.push("</div>");
-  return parts.join("");
+  for (const x of r.txs) lines.push('<div class="line"><span class="muted">' + esc(label(x.label)) + "</span><span>" + txLink(x.txHash) + "</span></div>");
+  return lines.join("") + "</div>";
 }
 
-async function load() {
+/* ---------- pieces ---------- */
+const ago = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; };
+function canaryCard(d) {
+  const c = d.canary;
+  if (!c) return '<div class="card"><div class="row"><span class="dot"></span><b>Guardrail self-test</b></div><p class="muted" style="margin-top:8px">Not run yet. It tests the Sentinel against injected mistakes on your own rules.</p><div class="row" style="margin-top:12px"><button class="btn sm" data-act="canary">Run now</button></div></div>';
+  const tone = c.status === "pass" ? "ok" : c.status === "fail" ? "bad" : "warn";
+  const head = c.status === "pass" ? "Guardrails verified" : c.status === "fail" ? "Self-test failed. Minions paused" : "Self-test inconclusive";
+  const line = c.status === "inconclusive" ? esc(c.reason || "") : c.status === "fail" ? esc(c.reason || "") : "Caught " + c.caught + " of " + (c.caught + c.missed) + " injected mistakes · " + c.falsePositives + " false alarms";
+  const mark = { caught: "Caught", missed: "MISSED", skipped: "Not applicable to your rules" };
+  const list = S.canaryOpen ? '<ul class="rules" style="margin-top:12px">' + c.faults.map((f) => "<li><b>" + esc(mark[f.outcome]) + "</b> · " + esc(f.description) + "</li>").join("") + "</ul>" : "";
+  return '<div class="card"><div class="row"><span class="dot ' + tone + '"></span><b>' + head + '</b></div><p style="margin-top:8px">' + line + '</p><p class="muted" style="margin-top:4px">Last run ' + ago(c.ranAt) + '. The Sentinel is tested on a shadow payday built from your rules. Nothing is executed. If it misses a mistake, the minions pause themselves.</p><div class="row" style="margin-top:12px"><button class="btn sm" data-act="canary">Run now</button><button class="btn ghost sm" data-act="canarydetail">' + (S.canaryOpen ? "Hide details" : "Show details") + "</button></div>" + list + "</div>";
+}
+function approvalCard(a) {
+  const amber = a.lane === "amber";
+  return '<div class="card"><div class="row"><span class="dot ' + (amber ? "warn" : "bad") + '"></span><b>' + (amber ? "Going ahead unless you stop it" : "Needs your approval") + "</b></div><p style=\"margin-top:8px\">" + esc(a.summary) + '</p><p class="muted" style="margin-top:4px">Decide by ' + new Date(a.deadline).toLocaleTimeString() + '</p><div class="row" style="margin-top:16px">' +
+    (amber ? '<button class="btn sm" data-act="decide" data-decision="vetoed" data-job="' + esc(a.jobId) + '">Stop it</button>' : '<button class="btn primary sm" data-act="decide" data-decision="approved" data-job="' + esc(a.jobId) + '">Approve</button><button class="btn sm" data-act="decide" data-decision="rejected" data-job="' + esc(a.jobId) + '">Reject</button>') + "</div></div>";
+}
+function pendingList(d) {
+  return d.pendingApprovals.length ? '<div class="stack">' + d.pendingApprovals.map(approvalCard).join("") + "</div>" : '<div class="card empty"><b>Nothing waiting for you</b>Approvals and stop windows will show up here</div>';
+}
+function jobAmount(j) { return j.amount ? human(j.amount, j.token) + " " + esc(j.token) : "—"; }
+function jobCard(j) {
+  const open = S.open.has(j.jobId);
+  return '<div class="card"><div class="job"><div class="row"><span class="dot ' + dotFor(j.state) + '"></span><b>' + esc(label(j.state)) + '</b><span class="muted">' + esc(jobAmount(j)) + '</span></div><span class="muted">' + when(j.updatedAt) + "</span></div>" + routeHtml(j.state) +
+    '<div class="row" style="margin-top:12px;justify-content:space-between"><span class="mono muted">' + esc(short(j.jobId.split(":")[0])) + '</span><button class="btn ghost sm" data-act="trail" data-job="' + esc(j.jobId) + '">' + (open ? "Hide details" : "Details") + '</button></div><div data-trail="' + esc(j.jobId) + '"' + (open ? "" : " hidden") + "></div></div>";
+}
+function statCard(k, v, sub) { return '<div class="card stat"><div class="k">' + esc(k) + '</div><div class="v">' + v + "</div>" + (sub ? '<div class="muted">' + sub + "</div>" : "") + "</div>"; }
+
+/* ---------- views ---------- */
+const VIEWS = {
+  overview(d) {
+    const inc = d.policy.incomeToken, sm = d.summary;
+    const saved = Object.entries(sm.saved).filter(([, v]) => BigInt(v) !== 0n);
+    const savedHtml = saved.length ? saved.map(([t, v]) => (BigInt(v) >= 0n ? "+" : "-") + human(BigInt(v) < 0n ? -BigInt(v) : v, t) + " <small>" + esc(t) + "</small>").join("<br>") : '<span style="color:var(--fg3)">—</span>';
+    const recent = d.jobs.slice(0, 3);
+    return '<div class="stats">' +
+      statCard("Paydays completed", sm.completed + ' <small>of ' + sm.paydays + "</small>", "") +
+      statCard("Deposited", human(sm.deposited, inc) + " <small>" + esc(inc) + "</small>", "Across completed paydays") +
+      statCard("Saved vs your usual rate", savedHtml, "") +
+      statCard("Waiting for you", String(d.pendingApprovals.length), d.pendingApprovals.length ? '<a href="#/app/approvals">Review now</a>' : "All clear") + "</div>" +
+      '<div class="two"><div><div class="sec"><h2>Needs you</h2>' + pendingList(d) + '</div><div class="sec"><h2>Recent paydays</h2>' +
+      (recent.length ? '<div class="stack">' + recent.map(jobCard).join("") + '</div><p style="margin-top:12px"><a href="#/app/paydays">See all paydays</a></p>' : '<div class="card empty"><b>No paydays yet</b>Send ' + esc(inc) + " to your wallet and it will appear here</div>") + "</div></div>" +
+      '<div><div class="sec"><h2>Guardrail self-test</h2>' + canaryCard(d) + '</div><div class="sec"><h2>Your rules</h2><div class="card"><ul class="rules">' + describePolicy(d.policy).map((l) => "<li>" + l + "</li>").join("") + "</ul></div></div></div></div>";
+  },
+  paydays(d) {
+    if (!d.jobs.length) return '<div class="card empty"><b>No paydays yet</b>Send ' + esc(d.policy.incomeToken) + " to your wallet and it will appear here</div>";
+    return '<div class="stack">' + d.jobs.map(jobCard).join("") + "</div>";
+  },
+  approvals(d) { return pendingList(d); },
+  rules(d) {
+    const p = d.policy, inc = p.incomeToken;
+    const kind = { keep: "Keep in wallet", pay: "Pay in " + inc, convert_pay: "Convert, then pay", convert_keep: "Convert and keep" };
+    const splits = p.splits.map((s) => {
+      const payee = p.payees.find((x) => x.id === s.payeeId);
+      return "<tr><td>" + s.bps / 100 + '%</td><td>' + esc(kind[s.kind]) + "</td><td>" + (s.toToken ? esc(s.toToken) : "—") + "</td><td>" + (payee ? esc(payee.label) : "—") + "</td><td>" + (s.minRate ? rate(s.minRate) + " per " + esc(inc) : "—") + "</td></tr>";
+    }).join("");
+    const payees = p.payees.map((y) => "<tr><td>" + esc(y.label) + '</td><td class="mono">' + esc(short(y.address)) + "</td><td>" + esc(trustText(p, y)) + "</td></tr>").join("");
+    return '<div class="sec"><h2>How each deposit is split</h2><div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Share</th><th>Action</th><th>Currency</th><th>Recipient</th><th>Rate floor</th></tr></thead><tbody>' + splits + "</tbody></table></div></div>" +
+      '<div class="sec"><h2>People you pay</h2><div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Address</th><th>How a payment is approved</th></tr></thead><tbody>' + (payees || '<tr><td colspan="3" class="muted">No payees</td></tr>') + "</tbody></table></div></div>" +
+      '<div class="sec"><h2>Limits</h2><div class="card"><dl class="kv"><dt>Per payday</dt><dd>' + human(p.caps.perJob, inc) + " " + esc(inc) + "</dd><dt>Per day</dt><dd>" + human(p.caps.perDay, inc) + " " + esc(inc) + "</dd><dt>Runs by itself up to</dt><dd>" + human(p.lanes.autoMax, inc) + " " + esc(inc) + "</dd><dt>Can be stopped up to</dt><dd>" + human(p.lanes.vetoMax, inc) + " " + esc(inc) + ", for " + secs(p.lanes.vetoWindowMs) + "</dd><dt>Expires</dt><dd>" + new Date(p.expiresAt).toLocaleString() + "</dd></dl></div></div>" +
+      '<p class="muted">Rules are changed with the setup command for now. A rules editor is planned.</p>';
+  },
+  wallet(d) {
+    const s = d.session, live = s && s.expiry * 1000 > Date.now();
+    return '<div class="sec"><h2>Wallet</h2><div class="card"><dl class="kv"><dt>Address</dt><dd class="mono">' + esc(d.policy.owner) + '</dd><dt>Status</dt><dd>' + (d.active ? "Active" : "Paused") + "</dd><dt>Agent session</dt><dd>" + (s ? (live ? "Valid until " + new Date(s.expiry * 1000).toLocaleString() : "Expired " + new Date(s.expiry * 1000).toLocaleString()) : "No session yet. Run the setup command") + '</dd></dl><div class="row" style="margin-top:16px"><button class="btn sm" data-act="copy">Copy address</button></div></div></div>' +
+      '<div class="sec"><h2>Guardrail self-test</h2>' + canaryCard(d) + '</div><div class="sec"><h2>Activity</h2>' + (d.messages.length ? '<div class="card"><ul class="rules">' + d.messages.map((m) => "<li><span class=\"muted\">" + when(m.at) + "</span><br>" + esc(m.text) + "</li>").join("") + "</ul></div>" : '<div class="card empty"><b>Quiet</b>Messages from the workers will show up here</div>') + "</div>" +
+      '<p class="muted">The workers cannot spend past the daily limit you granted, act after the expiry, or continue once you revoke the session on chain.</p>';
+  },
+};
+const TITLES = { overview: "Overview", paydays: "Paydays", approvals: "Approvals", rules: "Rules", wallet: "Wallet and session" };
+
+/* ---------- render ---------- */
+function render() {
+  const d = S.data; if (!d) return;
+  const view = VIEWS[S.view] ? S.view : "overview";
+  $("title").textContent = TITLES[view];
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === view));
+  const n = d.pendingApprovals.length; $("navbadge").hidden = n === 0; $("navbadge").textContent = String(n);
+  const s = d.session, live = s && s.expiry * 1000 > Date.now();
+  const state = !d.active ? ["warn", "Paused"] : !live ? ["bad", "Session expired"] : ["ok", "Active"];
+  $("status").querySelector(".dot").className = "dot " + state[0]; $("statustext").textContent = state[1];
+  $("toggle").textContent = d.active ? "Pause" : "Resume"; $("toggle").dataset.act = d.active ? "pause" : "resume";
+  $("simbanner").hidden = !(S.health && S.health.simulated);
+  $("view").innerHTML = VIEWS[view](d);
+  for (const id of S.open) fillTrail(id);
+}
+async function fillTrail(jobId) {
+  const box = [...document.querySelectorAll("[data-trail]")].find((el) => el.dataset.trail === jobId);
+  if (!box) return;
   try {
-    const health = await fetch("/api/health").then((r) => r.json());
-    tokens = Object.fromEntries(health.tokens.map((t) => [t.symbol, t.decimals])); explorer = health.explorer;
-    const d = await api("/api/owners/" + owner);
-    tokens.__income = d.policy.incomeToken;
-    $("login").hidden = true; $("app").hidden = false;
-    $("wallet").textContent = d.policy.owner;
-    $("session").textContent = d.session ? "Agent session valid until " + new Date(d.session.expiry * 1000).toLocaleString() : "No agent session yet. Run the setup command.";
-
-    $("pending").innerHTML = d.pendingApprovals.length ? "" : '<p class="muted">Nothing waiting for you.</p>';
-    for (const a of d.pendingApprovals) {
-      const c = document.createElement("div"); c.className = "card";
-      const amber = a.lane === "amber";
-      c.innerHTML = "<b>" + (amber ? "Going ahead unless you stop it" : "Needs your approval") + "</b><div>" + esc(a.summary) + '</div><div class="muted">Decide by ' + new Date(a.deadline).toLocaleTimeString() + '</div><div class="row"></div>';
-      const row = c.querySelector(".row");
-      const btn = (label, decision, cls) => { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.onclick = async () => { await api("/api/jobs/" + encodeURIComponent(a.jobId) + "/decision", { method: "POST", body: JSON.stringify({ decision }) }); load(); }; row.appendChild(b); };
-      if (amber) btn("Stop it", "vetoed"); else { btn("Approve", "approved", "primary"); btn("Reject", "rejected"); }
-      $("pending").appendChild(c);
-    }
-
-    $("rules").innerHTML = describePolicy(d.policy).map((l) => "<li>" + l + "</li>").join("");
-
-    $("jobs").innerHTML = d.jobs.length ? "" : '<p class="muted">No paydays yet. Send ' + esc(d.policy.incomeToken) + " to your wallet and it will show up here.</p>";
-    for (const j of d.jobs) {
-      const c = document.createElement("div"); c.className = "card";
-      c.innerHTML = '<span class="pill ' + j.state + '">' + esc(j.state.replaceAll("_", " ")) + '</span> <span class="muted">' + new Date(j.updatedAt).toLocaleString() + '</span><div class="mono muted">' + esc(j.jobId) + '</div><div class="row"><button>Details</button></div><div class="detail" hidden></div>';
-      const box = c.querySelector(".detail");
-      c.querySelector("button").onclick = async () => {
-        if (!box.hidden) { box.hidden = true; return; }
-        const t = await api("/api/jobs/" + encodeURIComponent(j.jobId));
-        const receipt = (t.entries.find((e) => e.state === "RECEIPTED") || {}).data;
-        box.innerHTML = receiptHtml(receipt && receipt.receipt) + "<pre>" + esc(t.entries.map((e) => new Date(e.at).toLocaleTimeString() + "  " + e.state + "  " + (e.note || "")).join("\n")) + "</pre>";
-        box.hidden = false;
-      };
-      $("jobs").appendChild(c);
-    }
-    $("messages").innerHTML = d.messages.map((m) => '<div class="muted">' + new Date(m.at).toLocaleString() + " · " + esc(m.text) + "</div>").join("") || '<p class="muted">Quiet.</p>';
-  } catch (e) { $("login").hidden = false; $("app").hidden = true; alert(e.message); }
+    if (!S.trails[jobId]) S.trails[jobId] = await api("/api/jobs/" + encodeURIComponent(jobId));
+    const t = S.trails[jobId];
+    const receipt = (t.entries.find((e) => e.state === "RECEIPTED") || {}).data;
+    box.innerHTML = receiptHtml(receipt && receipt.receipt) + '<pre class="trail">' + esc(t.entries.map((e) => new Date(e.at).toLocaleTimeString() + "  " + e.state + "  " + (e.note || "")).join("\n")) + "</pre>";
+    box.hidden = false;
+  } catch (e) { box.textContent = e.message; }
 }
 
-$("go").onclick = () => { token = $("token").value.trim(); owner = $("owner").value.trim(); sessionStorage.setItem("minions.token", token); sessionStorage.setItem("minions.owner", owner); load(); clearInterval(timer); timer = setInterval(load, 8000); };
-$("refresh").onclick = load;
-$("pause").onclick = async () => { await api("/api/owners/" + owner + "/active", { method: "POST", body: JSON.stringify({ active: false }) }); load(); };
-$("resume").onclick = async () => { await api("/api/owners/" + owner + "/active", { method: "POST", body: JSON.stringify({ active: true }) }); load(); };
-$("logout").onclick = () => { sessionStorage.clear(); location.reload(); };
-if (token && owner) { load(); timer = setInterval(load, 8000); }
+/* ---------- data ---------- */
+async function refresh() {
+  try {
+    S.health = await fetch("/api/health").then((r) => r.json());
+    tokens = Object.fromEntries(S.health.tokens.map((t) => [t.symbol, t.decimals])); explorer = S.health.explorer;
+    const first = !S.data;
+    S.data = await api("/api/owners/" + S.owner);
+    tokens.__income = S.data.policy.incomeToken;
+    for (const j of S.data.jobs) if (["RECEIPTED", "FAILED", "DEFERRED", "BLOCKED", "BLOCKED_BY_SENTINEL", "CANCELLED", "EXPIRED", "SKIPPED"].includes(j.state)) { /* trails of finished jobs never change */ } else delete S.trails[j.jobId];
+    render();
+    return first;
+  } catch (e) {
+    if (!S.data) { signOut(e.message); return false; }
+    toast("Connection problem: " + e.message);
+    return false;
+  }
+}
+function signOut(message) {
+  clearInterval(timer); S.data = null; S.token = ""; sessionStorage.clear();
+  show("auth"); const err = $("autherr"); err.hidden = !message; err.textContent = message || "";
+}
+async function decide(jobId, decision) {
+  try { await api("/api/jobs/" + encodeURIComponent(jobId) + "/decision", { method: "POST", body: JSON.stringify({ decision }) }); toast(decision === "approved" ? "Approved" : decision === "vetoed" ? "Stopped" : "Rejected"); await refresh(); }
+  catch (e) { toast(e.message); }
+}
+async function setActive(active) {
+  try { await api("/api/owners/" + S.owner + "/active", { method: "POST", body: JSON.stringify({ active }) }); toast(active ? "Minions resumed" : "Minions paused"); await refresh(); }
+  catch (e) { toast(e.message); }
+}
+
+/* ---------- routing ---------- */
+function show(which) { $("landing").hidden = which !== "landing"; $("auth").hidden = which !== "auth"; $("shell").hidden = which !== "shell"; }
+function router() {
+  const m = /^#\/app(?:\/(\w+))?/.exec(location.hash || "");
+  if (!m) { clearInterval(timer); show("landing"); return; }
+  if (!S.token || !S.owner) { show("auth"); return; }
+  S.view = m[1] || "overview";
+  show("shell");
+  if (S.data) render(); else refresh();
+  clearInterval(timer); timer = setInterval(refresh, 8000);
+}
+window.addEventListener("hashchange", router);
+
+$("go").onclick = async () => {
+  S.token = $("token").value.trim(); S.owner = $("owner").value.trim();
+  $("autherr").hidden = true;
+  if (!S.token || !S.owner) { $("autherr").textContent = "Enter your operator token and wallet address"; $("autherr").hidden = false; return; }
+  sessionStorage.setItem("minions.token", S.token); sessionStorage.setItem("minions.owner", S.owner);
+  S.data = null;
+  try { S.health = await fetch("/api/health").then((r) => r.json()); tokens = Object.fromEntries(S.health.tokens.map((t) => [t.symbol, t.decimals])); explorer = S.health.explorer; S.data = await api("/api/owners/" + S.owner); }
+  catch (e) { signOut(e.status === 401 ? "That token was not accepted. Copy it again from the terminal." : e.message); return; }
+  location.hash = "#/app/overview"; router();
+};
+$("logout").onclick = () => { signOut(""); location.hash = "#/app"; };
+$("toggle").onclick = (e) => setActive(e.currentTarget.dataset.act === "resume");
+$("view").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  if (b.dataset.act === "decide") await decide(b.dataset.job, b.dataset.decision);
+  else if (b.dataset.act === "trail") { const id = b.dataset.job; if (S.open.has(id)) S.open.delete(id); else S.open.add(id); render(); }
+  else if (b.dataset.act === "canary") { b.disabled = true; try { await api("/api/owners/" + S.owner + "/canary", { method: "POST" }); toast("Self-test finished"); await refresh(); } catch (e) { toast(e.message); b.disabled = false; } }
+  else if (b.dataset.act === "canarydetail") { S.canaryOpen = !S.canaryOpen; render(); }
+  else if (b.dataset.act === "copy") { try { await navigator.clipboard.writeText(S.data.policy.owner); toast("Address copied"); } catch { toast("Copy failed. Select the address and copy it by hand"); } }
+});
+fetch("/api/health").then((r) => r.json()).then((h) => { S.health = h; $("simbanner").hidden = !h.simulated; }).catch(() => {});
+router();
 </script>
 </body>
 </html>

@@ -8,7 +8,6 @@ import { formatUnits } from "../core/money.js";
 async function main() {
   const env = loadEnv();
   assertAttributionMatchesRepo(env.ATTRIBUTION_CODE, env.GITHUB_REPO);
-  console.log(`attribution code ${env.ATTRIBUTION_CODE} matches ${env.GITHUB_REPO}`);
 
   const chain = makeCeloClient(env.CELO_RPC_URL);
   console.log("chain id:", await chain.getChainId(), `(expected ${CELO_CHAIN_ID})`);
@@ -26,7 +25,7 @@ async function main() {
       console.log(`  preview ${t.symbol}: ${e instanceof Error ? e.message : e}`);
     }
   }
-  console.log(env.TEXTILE_API_KEY ? "Textile: API key set (no wallet signature needed)" : "Textile: no API key. Firm quotes need the wallet-signature proof; an API key is simpler.");
+  console.log(env.TEXTILE_API_KEY ? "Textile: API key set (no wallet signature needed)" : "Textile: no API key (that is fine). Firm quotes will use Textile's keyless wallet-signature proof, which has not been tested with an Altana smart wallet yet. Keys are issued by the Textile team on request.");
 }
 main().catch((e) => {
   console.error(e instanceof Error ? e.message : e);

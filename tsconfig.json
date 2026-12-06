@@ -13,5 +13,5 @@
     "rootDir": ".",
     "resolveJsonModule": true
   },
-  "include": ["src", "test", "evals"]
+  "include": ["src", "test", "evals", "dev"]
 }

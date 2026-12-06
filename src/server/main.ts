@@ -12,6 +12,7 @@ import { SqliteStore } from "../infra/sqliteStore.js";
 import { createApi } from "./api.js";
 import { StoreNotifier } from "./notifier.js";
 import { Runner } from "./runner.js";
+import { runOwnerCanary } from "./canaryJob.js";
 
 async function main() {
   const env = loadEnv();
@@ -65,6 +66,11 @@ async function main() {
   const here = dirname(fileURLToPath(import.meta.url));
   const server = createApi({ store, tokens, apiToken: env.API_TOKEN, sessionEncKey: env.SESSION_ENC_KEY, now: () => Date.now(), indexHtmlPath: resolve(here, "../../web/index.html"), explorerUrl: "https://celoscan.io", invalidate: (o) => wiring.delete(o.toLowerCase()) });
   server.listen(env.PORT, () => console.log(`dashboard and API on :${env.PORT}`));
+
+  // Guardrail canary: prove the Sentinel still catches mistakes, on startup and then on a schedule.
+  const canaryAll = () => { for (const p of store.activePolicies()) { const r = runOwnerCanary(store, tokens, p, Date.now()); console.log(new Date().toISOString(), `canary ${p.owner}: ${r.status}${r.reason ? " (" + r.reason + ")" : ""}`); } };
+  canaryAll();
+  setInterval(canaryAll, env.CANARY_INTERVAL_MS);
 
   const loop = () => runner.tick().catch((e) => console.error("tick failed:", e)).finally(() => setTimeout(loop, env.POLL_INTERVAL_MS));
   loop();

@@ -102,7 +102,7 @@ export async function processDeposit(deps: Deps, policy: Policy, deposit: Deposi
     return { jobId, state: existing, txHashes, duplicate: true };
   }
 
-  ledger.append({ jobId, state: "DETECTED", at: clock.now(), note: `deposit of ${formatUnits(deposit.amount, tokens.has(deposit.token) ? tokens.decimals(deposit.token) : 6)} ${deposit.token}` });
+  ledger.append({ jobId, state: "DETECTED", at: clock.now(), note: `deposit of ${formatUnits(deposit.amount, tokens.has(deposit.token) ? tokens.decimals(deposit.token) : 6)} ${deposit.token}`, data: { amount: deposit.amount.toString(), token: deposit.token, from: deposit.from } });
 
   const amounts = splitAmounts(deposit.amount, policy.splits);
   const spentToday = () => ledger.spentSince(owner, clock.now() - DAY_MS);

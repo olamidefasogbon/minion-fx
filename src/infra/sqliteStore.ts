@@ -54,6 +54,7 @@ export class SqliteStore implements Ledger {
       CREATE TABLE IF NOT EXISTS cursors (owner TEXT PRIMARY KEY, block TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS executions (
         key TEXT PRIMARY KEY, job_id TEXT NOT NULL, tx_hash TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS canary (owner TEXT PRIMARY KEY, ran_at INTEGER NOT NULL, result TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS messages (
         id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, at INTEGER NOT NULL, text TEXT NOT NULL);
     `);
@@ -135,6 +136,11 @@ export class SqliteStore implements Ledger {
     return rows.map((r) => parsePolicy(JSON.parse(r.policy_json)));
   }
 
+  isActive(owner: string): boolean {
+    const r = this.db.prepare("SELECT active FROM policies WHERE owner = ?").get(owner.toLowerCase()) as { active: number } | undefined;
+    return r?.active === 1;
+  }
+
   setActive(owner: string, active: boolean): void {
     this.db.prepare("UPDATE policies SET active = ? WHERE owner = ?").run(active ? 1 : 0, owner.toLowerCase());
   }
@@ -190,6 +196,14 @@ export class SqliteStore implements Ledger {
   }
   saveExecution(key: string, jobId: string, txHash: string, at: number): void {
     this.db.prepare("INSERT OR IGNORE INTO executions (key, job_id, tx_hash, at) VALUES (?, ?, ?, ?)").run(key, jobId, txHash, at);
+  }
+
+  saveCanary(owner: string, result: unknown, at: number): void {
+    this.db.prepare("INSERT INTO canary (owner, ran_at, result) VALUES (?, ?, ?) ON CONFLICT(owner) DO UPDATE SET ran_at = excluded.ran_at, result = excluded.result").run(owner.toLowerCase(), at, JSON.stringify(result));
+  }
+  getCanary<T = unknown>(owner: string): T | undefined {
+    const r = this.db.prepare("SELECT result FROM canary WHERE owner = ?").get(owner.toLowerCase()) as { result: string } | undefined;
+    return r ? (JSON.parse(r.result) as T) : undefined;
   }
 
   addMessage(owner: string, text: string, at: number): void {

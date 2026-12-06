@@ -35,6 +35,8 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().default(8787),
   POLL_INTERVAL_MS: z.coerce.number().int().min(2_000).default(15_000),
   CONFIRMATIONS: z.coerce.number().int().min(0).default(2),
+  /** How often the guardrail self-test runs (ms). Default one hour. */
+  CANARY_INTERVAL_MS: z.coerce.number().int().min(10_000).default(3_600_000),
   /** First block to scan for a new owner, when no cursor exists. Defaults to "latest". */
   START_BLOCK: z.string().optional(),
   TOKENS_JSON: z.string().optional(),

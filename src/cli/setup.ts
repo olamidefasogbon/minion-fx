@@ -55,7 +55,10 @@ async function main() {
     caps[sym] = BigInt(amount);
   }
   const days = Number(arg("days") ?? "30");
-  const bundle = await grantAgentSession(altana, { adminSigner: signer, wallet, permissions: permissionsFor(policy, tokens, caps), expirySeconds: days * 86_400 });
+  // The session pays Altana relay fees too. Let it pay in the income token (already capped by the policy) or in CELO,
+// with a small daily cap on CELO (0.1 CELO) so a stolen key cannot drain gas money.
+  const NATIVE_CELO = "0x0000000000000000000000000000000000000000" as const;
+  const bundle = await grantAgentSession(altana, { adminSigner: signer, wallet, permissions: permissionsFor(policy, tokens, caps), expirySeconds: days * 86_400, feeTokens: [tokens.get(policy.incomeToken).address, NATIVE_CELO], feeSpendLimit: 10n ** 17n });
   console.log(`Session granted, expires ${new Date(bundle.expiry * 1000).toISOString()}`);
 
   const payload = { policy: JSON.parse(JSON.stringify(policy, (_k, v) => (typeof v === "bigint" ? v.toString() : v))), serialized: bundle.serialized, sessionKey: bundle.sessionKey, wallet: bundle.wallet, expiry: bundle.expiry };

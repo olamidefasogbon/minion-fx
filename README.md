@@ -18,6 +18,10 @@ Built for the Loops House *Agents Open for Business* hackathon (Stablecoin Corri
 - Any payees, splits, caps and lanes. All of it lives in the owner's policy.
 - No special-cased failures. Failure handling is general (deferral, retries, idempotency, fail-closed), and the fault catalogue lives in `evals/`, not in product code.
 
+## The guardrail canary
+
+The agent continuously tests its own safety layer. On startup and every hour it builds a synthetic payday from each owner's rules, injects about 23 kinds of mistake into it, and checks the Sentinel blocks every one without false alarms. If the Sentinel ever misses one, **the minions pause themselves**. The dashboard shows the latest result. It proves the Sentinel's logic still works on your current rules; it does not prove the wallet or chain limits. See `docs/CANARY.md`.
+
 ## How a payday flows
 
 ```mermaid
@@ -42,8 +46,9 @@ Prices are checked twice because a human wait can take minutes and a firm quote 
 
 ```bash
 npm install
-npm test            # 81 tests
+npm test            # 96 tests
 npm run evals       # 25 injected faults, planner/Sentinel agreement; writes docs/EVAL_RESULTS.md
+npm run ui:sim      # local SIMULATION of the dashboard on fake data: http://localhost:8790 (prints a token)
 ```
 
 Needs Node 22.13 or newer (uses the built-in `node:sqlite`, which is unflagged from 22.13; tested on 22.23). Older 22.x needs `--experimental-sqlite`.
@@ -54,7 +59,7 @@ To run it for real, follow `docs/RUNBOOK.md`: enroll, set the attribution code, 
 
 | Part | Status |
 |---|---|
-| Policy, planner, Sentinel, orchestrator, ledger, SQLite store, HTTP API, dashboard | Written and tested (81 tests, mocks) |
+| Policy, planner, Sentinel, orchestrator, ledger, SQLite store, HTTP API, dashboard, guardrail canary | Written and tested (96 tests, mocks) |
 | Textile RFQ client (preview, firm request, submit, status, cancel, keyed and keyless auth) | Written against Textile's published v2 docs, tested against a fake HTTP server, **never run against the live API** |
 | Altana session wallet and permission builder | Written and **type-checked against the real `@altananetwork/sdk` 1.2.0**, **never run against the live relay** |
 | Celo deposit watcher, token decimals from chain | Written, **never run against mainnet** |

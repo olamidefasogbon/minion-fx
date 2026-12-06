@@ -16,7 +16,8 @@
     "start": "tsx --env-file=.env src/server/main.ts",
     "check": "tsx --env-file=.env src/cli/check.ts",
     "setup": "tsx --env-file=.env src/cli/setup.ts",
-    "verify-tx": "tsx --env-file=.env src/cli/verifytx.ts"
+    "verify-tx": "tsx --env-file=.env src/cli/verifytx.ts",
+    "ui:sim": "tsx dev/sim.ts"
   },
   "dependencies": {
     "@altananetwork/sdk": "^1.2.0",
