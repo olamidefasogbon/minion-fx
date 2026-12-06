@@ -10,3 +10,5 @@ coverage
 policy.json
 .agents/
 .claude/
+bundle.json
+minions.db*
